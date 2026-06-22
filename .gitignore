@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+_worker_dump/
+# Root-level build dump only — must NOT match src/worker.js (the actual source).
+/worker.js
+
+# Real Wrangler config holds account-specific IDs — keep it local.
+# Publish wrangler.jsonc.example instead.
+wrangler.jsonc

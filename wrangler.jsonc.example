@@ -1,0 +1,43 @@
+{
+  // Copy this file to `wrangler.jsonc` and fill in your own values.
+  // `wrangler.jsonc` is gitignored because it holds account-specific IDs.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nebula-news",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-01-07",
+
+  // Your Cloudflare account ID — Dashboard → Workers & Pages → Account ID,
+  // or run `wrangler whoami`.
+  "account_id": "<YOUR_CLOUDFLARE_ACCOUNT_ID>",
+
+  // Run on a schedule. Default: every 5 minutes.
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+
+  // KV namespace used for de-duplication. Create one with:
+  //   wrangler kv namespace create NEWS_KV
+  // then paste the returned id below.
+  "kv_namespaces": [
+    {
+      "binding": "NEWS_KV",
+      "id": "<YOUR_KV_NAMESPACE_ID>"
+    }
+  ],
+
+  // Workers AI binding (used for the Farsi headline + summary).
+  "ai": {
+    "binding": "AI"
+  },
+
+  // The target Telegram chat/channel ID (e.g. "-1001234567890").
+  // Note: TELEGRAM_BOT_TOKEN is NOT here — set it as a secret:
+  //   wrangler secret put TELEGRAM_BOT_TOKEN
+  "vars": {
+    "TELEGRAM_CHAT_ID": "<YOUR_TELEGRAM_CHAT_ID>"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}
