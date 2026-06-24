@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="banner.png" alt="nebula-news — serverless news aggregation, search API, and Telegram bot on Cloudflare Workers" width="100%">
+</p>
+
 # nebula-news
 
 > A [Cloudflare Worker](https://developers.cloudflare.com/workers/) that aggregates AI news from major tech publishers, summarizes and translates each article into **Farsi** with Workers AI, and posts it to a Telegram channel — and also exposes a free, key-less **news search API**. Fully serverless, zero infrastructure to manage.
