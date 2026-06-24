@@ -1,6 +1,6 @@
 # nebula-news
 
-> A scheduled [Cloudflare Worker](https://developers.cloudflare.com/workers/) that aggregates AI news from major tech publishers, summarizes and translates each article into **Farsi** with Workers AI, and posts it to a Telegram channel — fully serverless, zero infrastructure to manage.
+> A [Cloudflare Worker](https://developers.cloudflare.com/workers/) that aggregates AI news from major tech publishers, summarizes and translates each article into **Farsi** with Workers AI, and posts it to a Telegram channel — and also exposes a free, key-less **news search API**. Fully serverless, zero infrastructure to manage.
 
 <p align="left">
   <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white">
@@ -22,6 +22,55 @@
 5. **De-duplicates** every story in Cloudflare KV so the same article is never sent twice.
 
 It is intentionally quiet: **failures are logged, never sent to Telegram.**
+
+Separately, the same Worker serves a **free news API** over HTTP — search any
+term across multiple engines, or pull the latest across ~85 RSS feeds, with
+article titles, descriptions and images, optionally translated to Farsi or
+summarized. See **[API.md](./API.md)** for the full reference.
+
+## News API (quick look)
+
+No API key required. Two endpoints:
+
+```bash
+BASE="https://nebula-news.<your-subdomain>.workers.dev"
+
+# Search any term across Bing + GDELT (merged, de-duped)
+curl "$BASE/api/search?q=tennis&limit=5"
+
+# Same search, translated to Farsi via Workers AI
+curl "$BASE/api/search?q=tennis&lang=fa&limit=5"
+
+# Firehose: latest headlines across ~85 curated feeds
+curl "$BASE/api/latest?category=tech&limit=20"
+curl "$BASE/api/latest?category=world&lang=fa&limit=10"
+```
+
+```jsonc
+{
+  "query": "tennis",
+  "lang": "en",
+  "engines": ["bing", "gdelt"],
+  "count": 1,
+  "results": [
+    {
+      "title": "How to watch Serena Williams at 2026 Wimbledon",
+      "description": "Wimbledon airs live on ESPN and streams on ESPN+ ...",
+      "image": "https://www.bing.com/th?id=ONUT.Hm_kgniuo1Sh4n3cqtuxDg&pid=News",
+      "url": "https://www.nbcsports.com/tennis/news/how-to-watch-serena-williams-wimbledon-2026-comeback",
+      "source": "NBC Sports",
+      "publishedAt": "2026-06-23T13:15:00.000Z",
+      "engine": "bing"
+    }
+  ]
+}
+```
+
+Every field is opt-in (`image`, `description`, `summary`, `lang`, `limit`,
+`engines`, `category`, …) so you control the response shape. Full parameter
+list, response schema, and more examples (JS, Python, POST) are in
+**[API.md](./API.md)**, and live sample output across all 9 categories is in
+**[TEST_RESULTS.md](./TEST_RESULTS.md)**.
 
 ## How it works
 
@@ -78,7 +127,9 @@ On the **very first run**, the current feed window is seeded as "seen" without s
 ```
 .
 ├── src/
-│   └── worker.js              # the entire Worker (fetch + scheduled handlers)
+│   └── worker.js              # the entire Worker (news API + scheduled handlers)
+├── API.md                     # news API reference (/api/search + /api/latest)
+├── TEST_RESULTS.md            # sample live output, 2 tests per category
 ├── wrangler.jsonc.example     # config template — copy to wrangler.jsonc and fill in
 ├── package.json
 └── .gitignore
@@ -142,7 +193,8 @@ The cron schedule is set in `wrangler.jsonc` under `triggers.crons`.
 ## Security
 
 - **No credentials are committed.** The bot token is a Wrangler secret; the real `wrangler.jsonc` (which holds your account ID, KV namespace ID, and chat ID) is gitignored. Only `wrangler.jsonc.example` with placeholders is published.
-- The Worker exposes **no** HTTP API — stray HTTP requests get a plain 200 text response. It only acts on its cron trigger.
+- The Telegram pipeline is unaffected by the HTTP API: the bot token is only read by the cron `scheduled()` handler, never by the public `/api/search` endpoint.
+- The search API is **public and key-less by design**. It exposes only news search (no secrets, no account data). If you want to lock it down, put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/) or a WAF rule in front of the Worker, or add an API-key check at the top of `handleSearch()`.
 
 ## License
 
